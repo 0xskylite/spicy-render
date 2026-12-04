@@ -1,0 +1,38 @@
+name: gate-stills
+on:
+  workflow_dispatch:
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble scene
+        run: |
+          cat spicy_scene.blend.part* > spicy_scene.blend
+          ls -la spicy_scene.blend
+      - name: Get Blender 5.2
+        run: |
+          curl -sL -o blender.tar.xz https://download.blender.org/release/Blender5.2/blender-5.2.0-linux-x64.tar.xz
+          tar -xf blender.tar.xz
+          mv blender-5.2.0-linux-x64 blender-bin
+      - name: Verify scene settings
+        run: |
+          ./blender-bin/blender -b spicy_scene.blend --python-expr "import bpy; s=bpy.context.scene; print('SETUP OK', s.render.engine, s.cycles.samples, 'DENOISE', s.cycles.use_denoising, s.render.resolution_x, s.render.resolution_y, 'FPS', s.render.fps)"
+      - name: Render gate stills
+        run: |
+          mkdir -p stills
+          for f in 1 10 200 365 520 640 750 840 970 1140 1500 1676; do
+            ./blender-bin/blender -b spicy_scene.blend -o "$PWD/stills/gate_f" -f $f
+          done
+          ls -la stills
+      - name: Push stills branch
+        run: |
+          git config user.email "render@local"
+          git config user.name "render"
+          git checkout --orphan gate-stills
+          find . -maxdepth 1 ! -name stills ! -name .git ! -name . -exec rm -rf {} +
+          git add -A
+          git commit -m "gate stills 12 frames"
+          git push origin gate-stills
