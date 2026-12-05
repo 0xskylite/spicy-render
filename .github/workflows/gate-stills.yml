@@ -35,4 +35,4 @@ jobs:
           find . -maxdepth 1 ! -name stills ! -name .git ! -name . -exec rm -rf {} +
           git add -A
           git commit -m "gate stills 12 frames"
-          git push origin gate-stills
+          git push --force origin gate-stills
